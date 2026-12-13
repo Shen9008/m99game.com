@@ -6,18 +6,37 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '../..');
 const SITEMAP_PATH = path.join(ROOT, 'sitemap.xml');
 const BLOGS_JSON_PATH = path.join(ROOT, 'assets/data/blogs.json');
-const BLOG_BASE = 'https://m99game.com/blog/';
+const SITE = 'https://m99game.com';
+const TODAY = new Date().toISOString().slice(0, 10);
 
-const MARK_START = '  <!-- Blog Posts -->';
-const MARK_END = '  <!-- /Blog Posts -->';
+const STATIC_ROUTES = [
+  { path: '/', changefreq: 'weekly', priority: '1.0' },
+  { path: '/m99-slots', changefreq: 'weekly', priority: '0.9' },
+  { path: '/m99-live-casino', changefreq: 'weekly', priority: '0.9' },
+  { path: '/m99-bonuses', changefreq: 'weekly', priority: '0.85' },
+  { path: '/m99-player-guide', changefreq: 'monthly', priority: '0.85' },
+  { path: '/responsible-gaming', changefreq: 'monthly', priority: '0.7' },
+  { path: '/about/', changefreq: 'yearly', priority: '0.5' },
+  { path: '/privacy/', changefreq: 'yearly', priority: '0.4' },
+  { path: '/contact/', changefreq: 'yearly', priority: '0.5' },
+  { path: '/blog/', changefreq: 'weekly', priority: '0.8' },
+];
 
-/**
- * Rebuilds the blog section of sitemap.xml from blogs.json.
- * Preserves all non-blog URL entries.
- */
+function xmlEscape(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function urlEntry(loc, lastmod, changefreq, priority) {
+  return `  <url><loc>${xmlEscape(loc)}</loc><lastmod>${lastmod}</lastmod><changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`;
+}
+
 function generateSitemap(opts = {}) {
-  const sitemapPath = opts.sitemapPath || SITEMAP_PATH;
   const blogsPath = opts.blogsPath || BLOGS_JSON_PATH;
+  const outPath = opts.sitemapPath || SITEMAP_PATH;
 
   let blogs = [];
   try {
@@ -28,35 +47,36 @@ function generateSitemap(opts = {}) {
     throw new Error(`Failed to read blogs.json: ${err.message}`);
   }
 
-  let sitemap = fs.readFileSync(sitemapPath, 'utf8');
+  const lines = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="https://www.sitemaps.org/schemas/sitemap/0.9">',
+  ];
 
-  const blogSectionStart = sitemap.indexOf(MARK_START);
-  const blogSectionEnd = sitemap.indexOf(MARK_END, blogSectionStart);
-
-  if (blogSectionStart < 0 || blogSectionEnd < 0) {
-    throw new Error(
-      `Could not find blog markers in sitemap.xml (expected "${MARK_START.trim()}" and "${MARK_END.trim()}").`,
-    );
+  for (const route of STATIC_ROUTES) {
+    lines.push(urlEntry(`${SITE}${route.path}`, TODAY, route.changefreq, route.priority));
   }
 
-  const before = sitemap.slice(0, blogSectionStart + MARK_START.length);
-  const after = sitemap.slice(blogSectionEnd);
+  const sorted = [...blogs].sort((a, b) => {
+    const da = a.published_date || '';
+    const db = b.published_date || '';
+    return db.localeCompare(da) || String(b.slug).localeCompare(String(a.slug));
+  });
 
-  const blogUrls = blogs.map((b) => {
+  for (const b of sorted) {
     const slug = b.slug || '';
-    const lastmod = b.published_date || '2025-01-01';
-    return `  <url>
-    <loc>${BLOG_BASE}${slug}/</loc>
-    <lastmod>${lastmod}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>`;
-  }).join('\n');
+    if (!slug) continue;
+    const lastmod = b.published_date || TODAY;
+    lines.push(urlEntry(`${SITE}/blog/${slug}/`, lastmod, 'monthly', '0.7'));
+  }
 
-  const inner = blogs.length ? `\n${blogUrls}\n` : '\n';
-  const updated = before + inner + after;
-  fs.writeFileSync(sitemapPath, updated, 'utf8');
-  return sitemapPath;
+  lines.push('</urlset>', '');
+  fs.writeFileSync(outPath, lines.join('\n'), 'utf8');
+  return { path: outPath, urlCount: STATIC_ROUTES.length + sorted.filter((b) => b.slug).length };
+}
+
+if (require.main === module) {
+  const r = generateSitemap();
+  console.log(`sitemap: wrote ${r.urlCount} URLs to ${r.path}`);
 }
 
 module.exports = { generateSitemap };

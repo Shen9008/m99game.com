@@ -29,7 +29,7 @@
     var page = document.body.getAttribute('data-page') || '';
     if (!page) return;
     document.querySelectorAll('[data-nav="' + page + '"]').forEach(function (el) {
-      el.classList.add('nav__link--active', 'mobile-menu__link--active');
+      el.classList.add('nav__link--active');
     });
   }
 
@@ -56,7 +56,7 @@
 
   function wireMobileMenu() {
     var toggle = document.querySelector('.mobile-toggle');
-    var menu = document.getElementById('mobile-menu');
+    var menu = document.getElementById('primary-nav');
     if (!toggle || !menu) return;
     toggle.addEventListener('click', function () {
       var open = menu.classList.toggle('active');

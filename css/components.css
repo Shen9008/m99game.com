@@ -102,13 +102,28 @@
   border-radius: var(--radius-md);
   border: 1px solid rgba(57, 255, 20, 0.2);
 }
-/* Drawer menu below 1120px: full horizontal nav is too cramped (e.g. 1024px tablets). */
-.nav { display: none; }
+/* Single primary <nav>: horizontal bar on wide screens, drawer below 1120px. */
+.nav--primary {
+  display: none;
+  flex-direction: column;
+  flex-basis: 100%;
+  order: 10;
+  gap: 0.15rem;
+  border-top: 1px solid var(--m99-border);
+  padding: var(--space-md) 0 0;
+  margin-top: var(--space-sm);
+  background: var(--m99-panel);
+}
+.nav--primary.active { display: flex; }
+.nav__link--cta-mobile {
+  color: var(--m99-gold) !important;
+  display: flex;
+}
 @media (min-width: 1120px) {
-  .nav {
+  .nav--primary {
     display: flex;
+    flex-direction: row;
     align-items: center;
-    gap: 0.35rem;
     flex-wrap: nowrap;
     flex: 1 1 auto;
     min-width: 0;
@@ -117,10 +132,19 @@
     overscroll-behavior-x: contain;
     scrollbar-width: none;
     -ms-overflow-style: none;
+    order: unset;
+    flex-basis: auto;
+    border-top: none;
+    padding: 0;
+    margin-top: 0;
+    background: transparent;
+    gap: 0.35rem;
   }
-  .nav::-webkit-scrollbar {
-    display: none;
-  }
+  .nav--primary::-webkit-scrollbar { display: none; }
+  .nav__link--cta-mobile { display: none !important; }
+}
+@media (max-width: 1119px) {
+  .site-header__inner { flex-wrap: wrap; }
 }
 .nav__link {
   flex-shrink: 0;
@@ -167,25 +191,14 @@
   cursor: pointer;
 }
 @media (min-width: 1120px) { .mobile-toggle { display: none; } }
-.mobile-menu {
-  display: none;
-  border-top: 1px solid var(--m99-border);
-  padding: var(--space-md);
-  background: var(--m99-panel);
+@media (max-width: 1119px) {
+  .nav--primary .nav__link {
+    display: flex;
+    align-items: center;
+    padding: 0.85rem 0.75rem;
+    min-height: 44px;
+  }
 }
-.mobile-menu.active { display: block; }
-.mobile-menu__link {
-  display: flex;
-  align-items: center;
-  padding: 0.85rem 0.75rem;
-  min-height: 44px;
-  color: var(--m99-text);
-  font-weight: 600;
-  text-decoration: none;
-  border-radius: var(--radius-sm);
-}
-.mobile-menu__link:hover { background: rgba(57, 255, 20, 0.1); }
-.mobile-menu__link--active { color: var(--m99-gold); }
 
 .hero {
   position: relative;

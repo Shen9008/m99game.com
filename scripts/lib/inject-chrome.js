@@ -72,12 +72,20 @@ function replaceSlot(html, id, inner) {
   return html;
 }
 
+function normalizeAffiliateRel(html) {
+  return html
+    .replace(/\brel="noopener noreferrer sponsored"/gi, 'rel="nofollow sponsored noopener noreferrer"')
+    .replace(/\brel="sponsored noopener noreferrer"/gi, 'rel="nofollow sponsored noopener noreferrer"')
+    .replace(/\brel="noopener sponsored noreferrer"/gi, 'rel="nofollow sponsored noopener noreferrer"');
+}
+
 function rewriteCleanUrls(html) {
   let out = html;
   for (const [from, to] of CLEAN_URL_REPLACEMENTS) {
     out = out.split(from).join(to);
   }
-  return stripMailtoLinks(out);
+  out = stripMailtoLinks(out);
+  return normalizeAffiliateRel(out);
 }
 
 function walkHtmlFiles(dir, acc = []) {
