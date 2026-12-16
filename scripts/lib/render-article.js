@@ -4,6 +4,8 @@ const fs = require('fs');
 const path = require('path');
 const { normalizePost, validatePost } = require('./normalize-post.js');
 const { injectInternalLinks } = require('./inject-internal-links.js');
+const { injectHubLinks } = require('./inject-hub-links.js');
+const { appendInlineRelatedLinks } = require('./link-blocks.js');
 const { buildFeaturedMediaHtml } = require('./blog-image.js');
 
 const ROOT = path.resolve(__dirname, '../..');
@@ -139,11 +141,21 @@ function renderArticle(normalized, opts = {}) {
 
   const tocHtml = buildTocHtml(normalized.toc_json || []);
   const articleBodyRaw = ensureHtml(normalized.content || '');
-  const articleBody = opts.blogs?.length
-    ? injectInternalLinks(articleBodyRaw, opts.blogs, normalized.slug, {
-        relatedSlugs: new Set(normalized.related_posts || []),
-      })
-    : articleBodyRaw;
+  let articleBody = articleBodyRaw;
+  if (opts.blogs?.length) {
+    articleBody = injectInternalLinks(articleBody, opts.blogs, normalized.slug, {
+      relatedSlugs: new Set(normalized.related_posts || []),
+      maxLinks: 12,
+    });
+    articleBody = injectHubLinks(articleBody, { maxLinks: 4 });
+    articleBody = appendInlineRelatedLinks(
+      articleBody,
+      opts.blogs,
+      normalized.slug,
+      new Set(normalized.related_posts || []),
+      3,
+    );
+  }
   const faqScript = buildFaqSchemaScript(opts.faqItems || normalized.faq || []);
 
   const keywords = normalized.focus_keyword || normalized.title;

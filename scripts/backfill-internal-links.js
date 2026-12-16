@@ -3,15 +3,13 @@
 const fs = require('fs');
 const path = require('path');
 const { injectInternalLinks } = require('./lib/inject-internal-links.js');
+const { injectHubLinks } = require('./lib/inject-hub-links.js');
+const { PROSE_REGEX } = require('./lib/article-prose.js');
+const { appendInlineRelatedLinks } = require('./lib/link-blocks.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const BLOG_DIR = path.join(ROOT, 'blog');
 const BLOGS_JSON_PATH = path.join(ROOT, 'assets/data/blogs.json');
-
-const PROSE_REGEX =
-  /<div class="article-prose(?: [^"]*)?">\s*([\s\S]*?)\s*<\/div>\s*\n\s*<!-- CTA Block -->/;
-const PROSE_REGEX_ALT =
-  /<div class="article-prose(?: [^"]*)?">\s*([\s\S]*?)\s*<\/div>\s*\n\s*<section class="[^"]*\bblog-inline-cta\b[^"]*"/;
 
 const STRIP_INTERNAL_LINKS_RE = /<a href="\/blog\/[^"]+\/"[^>]*>([^<]+)<\/a>/g;
 
@@ -39,7 +37,7 @@ function backfillFile(filePath, blogs, force) {
   let content = fs.readFileSync(filePath, 'utf8');
   const slug = path.basename(path.dirname(filePath));
 
-  const match = content.match(PROSE_REGEX) || content.match(PROSE_REGEX_ALT);
+  const match = content.match(PROSE_REGEX);
   if (!match) {
     return { status: 'skip', reason: 'could not find article-prose block' };
   }
@@ -52,7 +50,9 @@ function backfillFile(filePath, blogs, force) {
 
   const blogEntry = blogs.find((b) => b.slug === slug);
   const relatedSlugs = new Set(blogEntry?.related_posts || []);
-  const injected = injectInternalLinks(innerHtml, blogs, slug, { relatedSlugs });
+  let injected = injectInternalLinks(innerHtml, blogs, slug, { relatedSlugs, maxLinks: 12 });
+  injected = injectHubLinks(injected, { maxLinks: 4 });
+  injected = appendInlineRelatedLinks(injected, blogs, slug, relatedSlugs, 3);
 
   if (injected === originalInnerHtml) {
     return { status: 'skip', reason: 'no links added' };

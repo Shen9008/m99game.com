@@ -14,10 +14,12 @@
     "backfill": "node scripts/backfill-internal-links.js",
     "backfill:force": "node scripts/backfill-internal-links.js --force",
     "audit:links": "node scripts/audit-internal-links.js",
+    "enhance-links": "node scripts/enhance-all-links.js",
+    "enhance-links:force": "node scripts/enhance-all-links.js --force",
     "inject-chrome": "node scripts/lib/inject-chrome.js",
     "sitemap": "node scripts/lib/generate-sitemap.js",
     "indexnow": "node scripts/indexnow-ping.mjs",
-    "deploy": "node scripts/lib/generate-sitemap.js && node scripts/lib/inject-chrome.js && npx wrangler pages deploy . --project-name=m99game --branch=main",
+    "deploy": "node scripts/lib/generate-sitemap.js && node scripts/enhance-all-links.js && node scripts/lib/inject-chrome.js && npx wrangler pages deploy . --project-name=m99game --branch=main",
     "serve": "serve ."
   },
   "keywords": [

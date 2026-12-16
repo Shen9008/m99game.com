@@ -244,6 +244,11 @@ async function run() {
   saveBlogsJson(blogs);
   generateSitemap();
   const chrome = injectChrome();
+  try {
+    require('./enhance-all-links.js').run();
+  } catch (e) {
+    console.warn('Link enhancement skipped:', e.message);
+  }
   console.log('Done. blogs.json and sitemap.xml updated.');
   console.log(`Chrome inlined on ${chrome.changed} HTML file(s).`);
 }

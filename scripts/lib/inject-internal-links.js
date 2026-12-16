@@ -6,15 +6,6 @@ const EXCLUDED_PHRASES = new Set([
 
 /**
  * Injects internal links into article body HTML by matching phrases from blogs (focus_keyword, title) to other posts.
- * @param {string} html - Article body HTML
- * @param {Array} blogs - All posts from blogs.json
- * @param {string} currentSlug - Slug of current article (excluded from linking)
- * @param {object} [opts] - Options
- * @param {number} [opts.maxLinks=10] - Max internal links per article
- * @param {number} [opts.maxPerSlug=1] - Max 1 link per target slug
- * @param {Set|string[]} [opts.relatedSlugs] - Slugs from related_posts to prioritize
- * @param {string[]} [opts.excludePhrases] - Additional phrases to exclude from linking
- * @returns {string} HTML with internal links injected
  */
 function injectInternalLinks(html, blogs, currentSlug, opts = {}) {
   const maxLinks = opts.maxLinks ?? 10;
@@ -37,26 +28,26 @@ function injectInternalLinks(html, blogs, currentSlug, opts = {}) {
     if (b.focus_keyword && b.focus_keyword.trim().length >= 3) {
       const phrase = b.focus_keyword.trim();
       const wordCount = phrase.split(/\s+/).length;
-      if (wordCount < 2) continue;
+      if (wordCount < 2 && phrase.length < 10) continue;
       if (excluded.has(phrase.toLowerCase())) continue;
-      phraseEntries.push({ phrase, slug: b.slug });
+      phraseEntries.push({ phrase, slug: b.slug, priority: relatedSlugs.has(b.slug) ? 2 : 0 });
     }
     if (b.title) {
       const shortTitle = b.title.split(/\s+/).slice(0, 5).join(' ').trim();
       if (shortTitle.length >= 5 && shortTitle !== (b.focus_keyword || '').trim()) {
         const wordCount = shortTitle.split(/\s+/).length;
-        if (wordCount < 2) continue;
+        if (wordCount < 2 && shortTitle.length < 12) continue;
         if (excluded.has(shortTitle.toLowerCase())) continue;
-        phraseEntries.push({ phrase: shortTitle, slug: b.slug });
+        phraseEntries.push({ phrase: shortTitle, slug: b.slug, priority: relatedSlugs.has(b.slug) ? 2 : 0 });
       }
     }
     if (Array.isArray(b.keywords)) {
       for (const kw of b.keywords) {
         const phrase = String(kw).trim();
         const wordCount = phrase.split(/\s+/).length;
-        if (wordCount < 2) continue;
+        if (wordCount < 2 && phrase.length < 10) continue;
         if (excluded.has(phrase.toLowerCase())) continue;
-        phraseEntries.push({ phrase, slug: b.slug });
+        phraseEntries.push({ phrase, slug: b.slug, priority: relatedSlugs.has(b.slug) ? 2 : 1 });
       }
     }
   }
@@ -64,15 +55,13 @@ function injectInternalLinks(html, blogs, currentSlug, opts = {}) {
   const seen = new Set();
   const sorted = phraseEntries
     .filter((e) => {
-      const key = e.phrase.toLowerCase();
+      const key = `${e.phrase.toLowerCase()}|${e.slug}`;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
     })
     .sort((a, b) => {
-      const aRelated = relatedSlugs.has(a.slug) ? 1 : 0;
-      const bRelated = relatedSlugs.has(b.slug) ? 1 : 0;
-      if (bRelated !== aRelated) return bRelated - aRelated;
+      if (b.priority !== a.priority) return b.priority - a.priority;
       return b.phrase.length - a.phrase.length;
     });
 

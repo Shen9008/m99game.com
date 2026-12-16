@@ -6,9 +6,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const BLOG_DIR = path.join(ROOT, 'blog');
 
-const PROSE_REGEX = /<div class="article-prose">\s*([\s\S]*?)\s*<\/div>\s*\n\s*<!-- CTA Block -->/;
-const PROSE_REGEX_ALT = /<div class="article-prose">\s*([\s\S]*?)\s*<\/div>\s*\n\s*<section class="article-cta"/;
-const INTERNAL_LINK_RE = /href="\/blog\/([^/"]+)\//g;
+const { PROSE_REGEX, INTERNAL_LINK_IN_PROSE_RE } = require('./lib/article-prose.js');
 
 function getArticlePaths() {
   const entries = fs.readdirSync(BLOG_DIR, { withFileTypes: true });
@@ -28,7 +26,7 @@ function auditFile(filePath) {
   const content = fs.readFileSync(filePath, 'utf8');
   const slug = path.basename(path.dirname(filePath));
 
-  const match = content.match(PROSE_REGEX) || content.match(PROSE_REGEX_ALT);
+  const match = content.match(PROSE_REGEX);
   if (!match) {
     return { slug, count: 0, linkedSlugs: [], error: 'could not find article-prose block' };
   }
@@ -36,7 +34,7 @@ function auditFile(filePath) {
   const proseHtml = match[1];
   const linkedSlugs = [];
   let m;
-  while ((m = INTERNAL_LINK_RE.exec(proseHtml)) !== null) {
+  while ((m = INTERNAL_LINK_IN_PROSE_RE.exec(proseHtml)) !== null) {
     linkedSlugs.push(m[1]);
   }
 
